@@ -6,9 +6,10 @@ let mode='demo',vc=null,vid=null,tex=null,det=null,dc=null,g2=null,stream=null,l
 // ---- カードなしの机 ----
 const desk=new T.Group();S.add(desk);const wood=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');g.fillStyle='#e3c092';g.fillRect(0,0,1024,1024);let s=5;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<4;i++){g.fillStyle=`rgba(${150+r()*50},${100+r()*40},50,.12)`;g.fillRect(0,i*256,1024,256);for(let k=0;k<46;k++){g.strokeStyle=`rgba(140,90,45,${.05+r()*.11})`;g.lineWidth=1+r()*2.5;const y=i*256+r()*256,a=r()*9;g.beginPath();for(let x=0;x<=1024;x+=32)g.lineTo(x,y+Math.sin(x/163+a)*a);g.stroke()}g.fillStyle='rgba(90,55,25,.45)';g.fillRect(0,i*256,1024,3)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(5,5);t.anisotropy=8;return t})();
 {const p=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({map:wood,roughness:.9}));p.rotation.x=-Math.PI/2;p.position.y=-.012;desk.add(p)}
-const DC=[[0,.6,.05],[-2.75,-1.1,.3],[2.6,-.9,-.25],[.2,-3.5,.1]],dcard=DC.map((d,i)=>{const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(1.333,1.75),new T.MeshStandardMaterial({color:0xffffff,roughness:.9})),t=new T.TextureLoader().load('data:image/svg+xml,'+encodeURIComponent(markerSVG(i,512)));t.colorSpace=T.SRGBColorSpace;const k=new T.Mesh(new T.PlaneGeometry(1.333,1.333),new T.MeshStandardMaterial({map:t,roughness:.9}));m.rotation.x=k.rotation.x=-Math.PI/2;m.position.set(0,0,.2);k.position.y=.0012;m.receiveShadow=k.receiveShadow=true;g.add(m,k);g.position.set(d[0],0,d[1]);g.rotation.y=d[2];desk.add(g);return {g,x:d[0],z:d[1],a:d[2],on:i<1}});
-function demoOn(all){mode='demo';trk.reset();W.clear();desk.visible=true;S.background=new T.Color(0xf3dfc0);S.fog=new T.Fog(0xf3dfc0,16,34);const po=innerWidth<innerHeight;dcard.forEach((d,i)=>{[d.x,d.z]=po?[[.1,1.5],[-1.35,-.95],[1.4,-.7],[.05,-4]][i]:DC[i];d.at=T0+(all?i*1.1+.3:.2)});W.L=1;W.light(1.05)}
-function demoCam(dt){const p=innerWidth<innerHeight,st=B.dataset.v==='start',a=Math.sin(T0*.13)*.28,D=p?(st?11.5:13.5):(st?9:9.8),e=p?.93:.74;const cx=0,cz=st?(p?2.7:-.6):(p?-1.1:-1);cam.fov=p?46:40;cam.position.set(cx+Math.sin(a)*Math.cos(e)*D,Math.sin(e)*D,cz+Math.cos(a)*Math.cos(e)*D);cam.lookAt(cx,0,cz);if(st&&!p){cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight)}else cam.clearViewOffset();cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+// デモの机にならべるカード（番号の順：ひよこ・ママ・ごはん・ぱんだ・ひつじ・コーギー）
+const DC=[[-3.1,.9,.05],[0,-2.7,.2],[0,.9,-.2],[3.1,.9,.1],[-3.1,-2.6,.25],[3.1,-2.6,-.2]],DP=[[-1.35,1.7],[-1.35,-.9],[1.35,-.9],[1.35,1.7],[-1.35,-3.5],[1.35,-3.5]],ORDER=[0,3,1,4,2,5],dcard=DC.map((d,i)=>{const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(1.333,1.75),new T.MeshStandardMaterial({color:0xffffff,roughness:.9})),t=new T.TextureLoader().load('data:image/svg+xml,'+encodeURIComponent(markerSVG(i,512)));t.colorSpace=T.SRGBColorSpace;const k=new T.Mesh(new T.PlaneGeometry(1.333,1.333),new T.MeshStandardMaterial({map:t,roughness:.9}));m.rotation.x=k.rotation.x=-Math.PI/2;m.position.set(0,0,.2);k.position.y=.0012;m.receiveShadow=k.receiveShadow=true;g.add(m,k);g.position.set(d[0],0,d[1]);g.rotation.y=d[2];desk.add(g);return {g,x:d[0],z:d[1],a:d[2],on:i<1}});
+function demoOn(all){mode='demo';trk.reset();W.clear();desk.visible=true;S.background=new T.Color(0xf3dfc0);S.fog=new T.Fog(0xf3dfc0,16,34);const po=innerWidth<innerHeight;dcard.forEach((d,i)=>{[d.x,d.z]=po?DP[i]:DC[i];const n=ORDER.indexOf(i);d.at=T0+(all?n*.9+.3:.2)});W.L=1;W.light(1.05)}
+function demoCam(dt){const p=innerWidth<innerHeight,st=B.dataset.v==='start',a=Math.sin(T0*.13)*.28,D=p?(st?13:15):(st?9:10.6),e=p?.93:.74;const cx=0,cz=st?(p?3.1:-.6):(p?-.9:-.9);cam.fov=p?46:40;cam.position.set(cx+Math.sin(a)*Math.cos(e)*D,Math.sin(e)*D,cz+Math.cos(a)*Math.cos(e)*D);cam.lookAt(cx,0,cz);if(st&&!p){cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight)}else cam.clearViewOffset();cam.updateProjectionMatrix();cam.updateMatrixWorld()}
 // ---- カメラ ----
 async function startCam(){snd.start();say('カメラを じゅんびしています…');
  if(!navigator.mediaDevices?.getUserMedia)return fail('このブラウザでは カメラが つかえません。SafariかChromeで ひらいてください。');
@@ -27,17 +28,17 @@ function arFrame(){if(!vid||vid.readyState<2||!vid.videoWidth)return;const vw=vi
  tex.needsUpdate=true;S.background=tex;const f=cover();W.light(.45+det.mean/190);
  ok=trk.update(D,FK*Math.max(w,h),w/2,h/2,T0);if(trk.moved){trk.moved=false;W.clear()}
  if(trk.view){cam.clearViewOffset();cam.fov=2*Math.atan(innerHeight/2/f)*57.29578;cam.updateProjectionMatrix();const m=trk.view.clone().invert();m.decompose(cam.position,cam.quaternion,cam.scale);cam.updateMatrixWorld()}
- for(let i=0;i<4;i++){const l=trk.lay[i];if(l)W.setCard(i,l.x,l.z,l.a);else W.dropCard(i)}}
+ for(let i=0;i<6;i++){const l=trk.lay[i];if(l)W.setCard(i,l.x,l.z,l.a);else W.dropCard(i)}}
 // ---- 毎フレーム ----
-function tick(dt){T0+=dt;if(mode==='ar'){arFrame();const lost=T0-trk.seen;W.root.visible=lost<.5;tips(lost)}else{demoCam(dt);dcard.forEach((d,i)=>{const on=T0>d.at&&(B.dataset.v!=='start'||i<2);d.g.visible=B.dataset.v!=='start'||i<2;d.g.position.set(d.x,d.lift||0,d.z);d.g.rotation.y=d.a;if(on)W.setCard(i,d.x,d.z,d.a);else W.dropCard(i)});W.root.visible=true;if(B.dataset.v==='demo')tips(0)}
+function tick(dt){T0+=dt;if(mode==='ar'){arFrame();const lost=T0-trk.seen;W.root.visible=lost<.5;tips(lost)}else{demoCam(dt);dcard.forEach((d,i)=>{const st=B.dataset.v==='start',show=!st||i===0||i===3,on=T0>d.at&&show;d.g.visible=show;d.g.position.set(d.x,d.lift||0,d.z);d.g.rotation.y=d.a;if(on)W.setCard(i,d.x,d.z,d.a);else W.dropCard(i)});W.root.visible=true;if(B.dataset.v==='demo')tips(0)}
  W.eye.copy(cam.position);W.camQ=cam.quaternion;if(W.root.visible)W.update(dt);R.render(S,cam)}
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.1,(n-clock)/1000);clock=n;if(!hold&&dt>0)tick(dt)}let hold=false;
 function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 // ---- ヒント ----
-let tipT=0,tipI=0,cur='';const TIP={ar:['つくえを なぞると、みんなが ついてくるよ','さわってみてね','カメラを ちかづけてみてね','「ごはん」の カードを となりに おいてみてね','「いけ」の カードを おいてみてね','「ママ」の カードを おいてみてね'],demo:['カードを ゆびで うごかせるよ','つくえを なぞると、みんなが ついてくるよ','「どうぶつ」で ほかの子に かえられるよ']};
+let tipT=0,tipI=0,cur='';const TIP={ar:['つくえを なぞると、みんなが ついてくるよ','さわると ごろんと するよ','どうぶつの カードを ふやしてみてね','「ごはん」の カードを となりに おいてみてね','「ママ」の カードを どうぶつの そばに おいてみてね'],demo:['カードを ゆびで うごかせるよ','つくえを なぞると、みんなが ついてくるよ','さわると ごろんと するよ']};
 function say(s){if(s===cur)return;cur=s;const e=$('#tip');e.textContent=s;e.hidden=!s}
 function tips(lost){if(lost>.6)return say(trk.view?'カードが 見えないよ。もういちど うつしてね':'カードを うつしてね');
- if(cur.includes('うつしてね')&&!cur.includes('「')){say('');tipT=T0+(W.ch.length?1:4)}if(T0<tipT)return;const L=TIP[mode].filter((s,i)=>mode!=='ar'||!(i>=3&&W.cards[{3:2,4:3,5:1}[i]]));if(tipI>=L.length+1){say('');return}say(L[tipI%L.length]);tipI++;tipT=T0+7}
+ if(cur.includes('うつしてね')&&!cur.includes('「')){say('');tipT=T0+(W.ch.length?1:4)}if(T0<tipT)return;const L=TIP[mode].filter((s,i)=>mode!=='ar'||!(i>=3&&W.cards[{3:2,4:1}[i]]));if(tipI>=L.length+1){say('');return}say(L[tipI%L.length]);tipI++;tipT=T0+7}
 // ---- ゆび ----
 const ray=new T.Raycaster(),PL=new T.Plane(new T.Vector3(0,1,0),0),V=new T.Vector3();let drag=null,down=false;
 const hit=e=>{ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);return ray.ray.intersectPlane(PL,V)};
@@ -51,16 +52,13 @@ function view(v){B.dataset.v=v;tipI=0;tipT=T0+(v==='ar'?6:1.5);if(v==='start')sa
 $('#go').onclick=()=>{$('#err').hidden=true;startCam()};
 const demo=()=>{snd.start();$('#err').hidden=true;view('demo');demoOn(true)};$('#try').onclick=demo;$('#try2').onclick=demo;$('#errx').onclick=()=>$('#err').hidden=true;
 $('#back').onclick=()=>{stopCam();view('start');demoOn(false)};
-$('#egg').onclick=()=>{if(!W.cards[0]){say('「ひよこ」の カードを うつしてね');tipT=T0+3;return}if(!W.addEgg()){say(`いちどに ${MAXC}まで`);tipT=T0+3}else snd.pop()};
-// ---- どうぶつを えらぶ ----
-const zoo=$('#zoo'),openZoo=o=>{zoo.hidden=!o;$('#zb').setAttribute('aria-expanded',o)};$('#zb').onclick=()=>openZoo(zoo.hidden);$('#c').addEventListener('pointerdown',()=>openZoo(false));
-let want='chick';async function pick(k){want=k;openZoo(false);say('よんでいます…');tipT=T0+30;try{await load(k)}catch(e){say('よみこめませんでした。もういちど えらんでね');tipT=T0+4;return}if(want!==k)return;say('');tipT=T0+4;W.setKind(k);zoo.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('#egg span').textContent=k==='chick'?'たまご':'ふやす';try{localStorage.setItem('hiyoko-kind',k)}catch(e){}}
-zoo.onclick=e=>{const k=e.target.dataset.k;if(k){snd.start();pick(k)}};
-zoo.querySelector('[data-k=chick]').setAttribute('aria-pressed',true);try{const k=localStorage.getItem('hiyoko-kind');if(k&&k!=='chick'&&zoo.querySelector(`[data-k=${k}]`))pick(k)}catch(e){}
+$('#egg').onclick=()=>{const r=W.more();if(r===null){say('どうぶつの カードを うつしてね');tipT=T0+3}else if(!r){say(`いちどに ${MAXC}まで`);tipT=T0+3}else snd.pop()};
+// どうぶつのモデルは はじめに読みこんでおく
+for(const k of['panda','sheep','corgi'])load(k).catch(()=>{say('よみこめなかった どうぶつが います。ひらきなおしてね');tipT=T0+5});
 $('#snd').onclick=()=>{snd.set(!snd.on);$('#snd').classList.toggle('off',!snd.on);$('#snd').setAttribute('aria-pressed',snd.on)};
 let shot=null;$('#cam').onclick=()=>{R.render(S,cam);R.domElement.toBlob(b=>{if(!b)return;shot=b;snd.shot();const i=$('#ph img');URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(b);$('#ph').hidden=false},'image/jpeg',.92)};
 $('#phx').onclick=()=>$('#ph').hidden=true;
-$('#sv').onclick=async()=>{const f=new File([shot],'hiyoko.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}const a=document.createElement('a');a.href=$('#ph img').src;a.download='hiyoko.jpg';a.click()};
+$('#sv').onclick=async()=>{const f=new File([shot],'piyopanda.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}const a=document.createElement('a');a.href=$('#ph img').src;a.download='piyopanda.jpg';a.click()};
 addEventListener('pagehide',stopCam);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vid)vid.play().catch(()=>{})});
 view('start');demoOn(false);requestAnimationFrame(loop);
 window.__ar={W,trk,cam,tick,set hold(v){hold=v},get mode(){return mode},get ok(){return ok},get est(){return est},R,S,dcard};

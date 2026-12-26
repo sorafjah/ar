@@ -43,11 +43,4 @@ export function food(kind){const g=new T.Group(),R=rnd(9),N=kind==='panda'?70:22
   if(bamboo){M.rotation.set(Math.PI/2+(R()-.5)*.4,0,R()*6);M.scale.set(.022,.17,.022)}else if(grass){M.rotation.set(1.1+R(),R()*6,0);M.scale.set(.022,.13,.01)}else{M.rotation.set(R(),R()*6,R());M.scale.set(.045,.028,.034)}
   M.updateMatrix();I.setMatrixAt(i,M.matrix);I.setColorAt(i,col(colors[i&3]))}
  I.castShadow=I.receiveShadow=true;g.add(I);g.userData={I,N};return g}
-export function pond(){const g=new T.Group(),R=rnd(21);const w=new T.Mesh(new T.ShapeGeometry(blob(1.3,96,.085,4),40),new T.ShaderMaterial({uniforms:{t:{value:0},r:{value:Array.from({length:6},()=>new T.Vector3(0,0,99))},L:{value:1}},vertexShader:'varying vec2 p;varying vec3 v;void main(){p=position.xy;vec4 m=modelViewMatrix*vec4(position,1.);v=(inverse(viewMatrix)*vec4(normalize(-m.xyz),0.)).xyz;gl_Position=projectionMatrix*m;}',
- fragmentShader:`varying vec2 p;varying vec3 v;uniform float t,L;uniform vec3 r[6];void main(){float d=length(p)/1.42;float h=sin(p.x*5.+t*1.3)+sin(p.y*6.-t*1.1+p.x*2.)+sin((p.x+p.y)*9.+t*1.9)*.5;for(int i=0;i<6;i++){float q=length(p-r[i].xy),a=r[i].z;h+=sin(q*34.-a*13.)*2.2*exp(-abs(q-a*.42)*9.)*exp(-a*1.7);}
- vec3 c=mix(vec3(.10,.52,.66),vec3(.36,.80,.82),smoothstep(.55,1.,d));c+=smoothstep(1.7,2.3,h)*.28;c+=h*.012;float f=pow(1.-abs(normalize(v).y),3.);c=mix(c,vec3(.80,.93,1.),f*.55);gl_FragColor=vec4(c*L,1.);
- #include <colorspace_fragment>
- }`}));w.rotation.x=-Math.PI/2;w.position.y=.045;g.add(w);
- for(const [x,z,s] of[[.85,.6,.25],[-.95,-.35,.21]]){const l=mesh(new T.CircleGeometry(1,24,.35,5.6),std(0x4ea04a,.7),[x,.056,z],s,[-Math.PI/2,0,x*2],false);l.receiveShadow=true;g.add(l)}
- g.userData={w,k:0};return g}
 export function heart(c=0xff5f7e){const s=new T.Shape();s.moveTo(0,-.5);s.bezierCurveTo(-.9,.1,-.5,.75,0,.3);s.bezierCurveTo(.5,.75,.9,.1,0,-.5);return new T.Mesh(new T.ShapeGeometry(s,10),new T.MeshBasicMaterial({color:c,transparent:true,side:T.DoubleSide,depthWrite:false}))}
