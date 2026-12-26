@@ -35,7 +35,7 @@ function tick(dt){T0+=dt;if(mode==='ar'){arFrame();const lost=T0-trk.seen;W.root
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.1,(n-clock)/1000);clock=n;if(!hold&&dt>0)tick(dt)}let hold=false;
 function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 // ---- ヒント ----
-let tipT=0,tipI=0,cur='';const TIP={ar:['つくえを なぞると、みんなが ついてくるよ','さわると ごろんと するよ','どうぶつの カードを ふやしてみてね','「ごはん」の カードを となりに おいてみてね','「ママ」の カードを どうぶつの そばに おいてみてね'],demo:['カードを ゆびで うごかせるよ','つくえを なぞると、みんなが ついてくるよ','さわると ごろんと するよ']};
+let tipT=0,tipI=0,cur='';const TIP={ar:['つくえを なぞると、みんなが ついてくるよ','さわると ひっくりかえるよ','いなくなったら「ふやす」で よべるよ','「ごはん」の カードを となりに おいてみてね','「ママ」の カードを どうぶつの そばに おいてみてね'],demo:['カードを ゆびで うごかせるよ','つくえを なぞると、みんなが ついてくるよ','さわると ひっくりかえるよ']};
 function say(s){if(s===cur)return;cur=s;const e=$('#tip');e.textContent=s;e.hidden=!s}
 function tips(lost){if(lost>.6)return say(trk.view?'カードが 見えないよ。もういちど うつしてね':'カードを うつしてね');
  if(cur.includes('うつしてね')&&!cur.includes('「')){say('');tipT=T0+(W.ch.length?1:4)}if(T0<tipT)return;const L=TIP[mode].filter((s,i)=>mode!=='ar'||!(i>=3&&W.cards[{3:2,4:1}[i]]));if(tipI>=L.length+1){say('');return}say(L[tipI%L.length]);tipI++;tipT=T0+7}
@@ -52,7 +52,10 @@ function view(v){B.dataset.v=v;tipI=0;tipT=T0+(v==='ar'?6:1.5);if(v==='start')sa
 $('#go').onclick=()=>{$('#err').hidden=true;startCam()};
 const demo=()=>{snd.start();$('#err').hidden=true;view('demo');demoOn(true)};$('#try').onclick=demo;$('#try2').onclick=demo;$('#errx').onclick=()=>$('#err').hidden=true;
 $('#back').onclick=()=>{stopCam();view('start');demoOn(false)};
-$('#egg').onclick=()=>{const r=W.more();if(r===null){say('どうぶつの カードを うつしてね');tipT=T0+3}else if(!r){say(`いちどに ${MAXC}まで`);tipT=T0+3}else snd.pop()};
+// 画面に映っているか／画面のまんなかは 机のどこか
+const P3=new T.Vector3(),seen=(x,z)=>{P3.set(x,.3,z).project(cam);return Math.abs(P3.x)<.9&&P3.y>-.65&&P3.y<.8&&P3.z<1},mid=()=>{for(const y of[-.05,-.35,-.6]){ray.setFromCamera({x:0,y},cam);const h=ray.ray.intersectPlane(PL,P3);if(h&&h.distanceTo(cam.position)<30)return {x:h.x,z:h.z}}return {x:0,z:0}};
+$('#egg').onclick=()=>{if(mode==='ar'&&!W.root.visible){say('カードを うつしてね');return}const r=W.more(seen,mid());tipT=T0+3;
+ if(r.called){snd.call();say('よびもどしたよ')}else if(r.added){snd.pop();tipT=T0}else say(r.cards?`いちどに ${MAXC}まで。いっぱいだよ`:'どうぶつの カードを うつしてね')};
 // どうぶつのモデルは はじめに読みこんでおく
 for(const k of['panda','sheep','corgi'])load(k).catch(()=>{say('よみこめなかった どうぶつが います。ひらきなおしてね');tipT=T0+5});
 $('#snd').onclick=()=>{snd.set(!snd.on);$('#snd').classList.toggle('off',!snd.on);$('#snd').setAttribute('aria-pressed',snd.on)};

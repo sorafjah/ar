@@ -21,26 +21,30 @@ export class World{
  home(type){return this.cards[ANIMALS.find(i=>KIND[i]===type)]}
  // いちばん近いどうぶつカードの種類
  near(c){let k='chick',m=1e9;for(const i of ANIMALS){const q=this.cards[i];if(!q||!Z.ready(KIND[i]))continue;const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<m){m=d;k=KIND[i]}}return k}
- // 「ふやす」：置いてあるカードから順番に1ぴきずつ
- more(){const k=ANIMALS.filter(i=>this.cards[i]?.born).map(i=>KIND[i]);return k.length?this.addEgg(0,k[this.turn++%k.length]):null}
+ // 「ふやす」：画面の外にいる子は よびもどし、まだ入れるなら 1ぴきふやす
+ more(seen,mid){const away=this.ch.filter(c=>!seen(c.x,c.z));
+  away.forEach((c,n)=>{const a=n*2.4,r=.25*Math.sqrt(n+.5)*1.5;c.x=mid.x+Math.cos(a)*r;c.z=mid.z+Math.sin(a)*r;c.stay={x:c.x,z:c.z,until:this.t+20};c.goal='look';c.tm=2+R()*2;c.roll=0;c.back=undefined;c.hop=.001;c.wait=0;c.v=0;this.puff(c.x,.35,c.z,8);this.voice(c,1.1,.09)});
+  const ids=ANIMALS.filter(i=>this.cards[i]?.born);let added=false;
+  if(ids.length&&!this.full()){const i=ids[this.turn++%ids.length],q=this.cards[i];added=this.addEgg(0,KIND[i]);if(added&&!seen(q.x,q.z)){const e=this.eggs[this.eggs.length-1];e.x=mid.x+(R()-.5)*.8;e.z=mid.z+(R()-.5)*.8;e.stay={x:e.x,z:e.z,until:this.t+20}}}
+  return {cards:ids.length,called:away.length,added}}
  addEgg(delay,type,i=-1){const c=this.home(type);if(this.full()||!c)return false;const a=i<0?R()*6.28:i*2.1+.5,r=i<0?.3+R()*.35:.42;const e={type,x:c.x+Math.cos(a)*r,z:c.z+Math.sin(a)*r,t:-delay,yaw:R()*6,lift:i<0?3:1.6,i:this.n++,s:0};const egg=type==='chick';e.m=egg?M.egg():{g:new T.Group()};e.hatch=egg?2.1+R()*1.4:.12;e.m.g.visible=false;this.root.add(e.m.g);this.eggs.push(e);return true}
  model(type,i){return type==='chick'?M.chick(i):Z.make(type,i)}
  voice(o,p=1,v=.09,force){snd.voice(o.type,p,v,force)}
  makeMom(){const c=this.cards[1],type=this.near(c),m=type==='chick'?M.hen():Z.make(type,0,true);this.momKind=type;this.mom={m,type,x:c.x,z:c.z,yaw:c.yaw||0,ph:0,v:0,mode:'sit',tm:5,t:0,tx:c.x,tz:c.z,hop:0,near:1,big:1};m.g.scale.setScalar(.01);this.root.add(m.g);this.voice(this.mom,.7,.12,true)}
- born(e){const c={m:this.model(e.type,e.i),type:e.type,i:e.i,x:e.x,z:e.z,y:0,yaw:Math.atan2(this.eye.x-e.x,this.eye.z-e.z),ph:R()*6,v:0,full:0,t:0,hop:e.type==='chick'?0:.001,goal:'born',tm:1.6,wait:0,a:0,r:.5,blink:R()*3,sit:0,roll:0,up:0};this.root.add(c.m.g);this.ch.push(c);this.puff(e.x,.35,e.z,e.type==='chick'?6:12);this.voice(c,1.1,.12,true)}
+ born(e){const c={stay:e.stay,m:this.model(e.type,e.i),type:e.type,i:e.i,x:e.x,z:e.z,y:0,yaw:Math.atan2(this.eye.x-e.x,this.eye.z-e.z),ph:R()*6,v:0,full:0,t:0,hop:e.type==='chick'?0:.001,goal:'born',tm:1.6,wait:0,a:0,r:.5,blink:R()*3,sit:0,roll:0,up:0};this.root.add(c.m.g);this.ch.push(c);this.puff(e.x,.35,e.z,e.type==='chick'?6:12);this.voice(c,1.1,.12,true)}
  puff(x,y,z,n,c=0xfff6df){for(let i=0;i<n;i++){const o=new T.Mesh(this.pg??=new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));o.position.set(x,y,z);this.root.add(o);const a=R()*6.28;this.fx.push({o,t:0,d:.5+R()*.4,vx:Math.cos(a)*(.5+R()*.7),vy:.6+R()*1.2,vz:Math.sin(a)*(.5+R()*.7),g:3,s:.03+R()*.03})}}
  love(x,y,z,n=1){for(let i=0;i<n;i++){const o=M.heart();o.position.set(x+(R()-.5)*.3,y,z+(R()-.5)*.3);this.root.add(o);this.fx.push({o,t:-i*.12,d:1.3,vx:(R()-.5)*.25,vy:.65,vz:0,g:0,s:.16,bill:1})}}
   // 画面をさわった場所（机の上）
  finger(x,z,first){if(first){snd.call();const o=new T.Mesh(this.rg??=new T.RingGeometry(.85,1,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,side:T.DoubleSide,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.set(x,.03,z);this.root.add(o);this.fx.push({o,t:0,d:.6,vx:0,vy:0,vz:0,g:0,s:.1,grow:1.1})}
   this.fing={x,z,t:3};for(const c of this.ch)if(c.goal!=='finger'){c.goal='finger';c.tm=9;c.wait=R()*.5;if(first&&R()<.4)c.hop=.001}}
- pet(o){if(o===this.mom){o.hop=.001;this.voice(o,.7,.12,true);this.love(o.x,1.6,o.z,2);return}this.voice(o,1.05-.02*(o.i%6),.12,true);this.love(o.x,.75,o.z,1);if(o.roll)return;if(R()<.45){o.goal='roll';o.tm=4.5;o.roll=.001}else{o.hop=.001;o.spin=R()<.35?1:0}}
+ pet(o){if(o===this.mom){o.hop=.001;this.voice(o,.7,.12,true);this.love(o.x,1.6,o.z,2);return}this.voice(o,1.05-.02*(o.i%6),.12,true);this.love(o.x,.75,o.z,1);if(o.roll)return;if(R()<.8){o.goal='roll';o.tm=4.5;o.roll=.001;o.back=undefined;this.voice(o,1.25,.12,true)}else{o.hop=.001;o.spin=R()<.35?1:0}}
  pick(ray){let b=null,d=1e9;for(const c of[...this.ch,this.mom].filter(Boolean)){const p=new T.Vector3(c.x,c===this.mom?.65:.32+c.y,c.z),q=ray.ray.distanceToPoint(p),l=p.distanceTo(ray.ray.origin);if(q<(c===this.mom?.55:.34)&&l<d){d=l;b=c}}return b}
  // カメラを見上げる角度
  elev(o){return Math.atan2(this.eye.y-.4,Math.hypot(this.eye.x-o.x,this.eye.z-o.z))}
- choose(c){const o=[['home',2.2]],F=this.cards[2];if(F&&this.foodN>.1&&Math.hypot(F.x-c.x,F.z-c.z)<14)o.push(['food',c.full<1?4:.6]);if(this.mom&&this.mom.type===c.type)o.push(['mom',3.5]);
-  o.push(['look',4]);if(this.elev(c)>.6&&this.ch.filter(q=>q.goal==='roll').length<Math.max(1,this.ch.length/3))o.push(['roll',2.2]);if(!this.mom&&R()<.25)o.push(['nap',1]);
+ choose(c){const o=[['home',2.2]],F=c.stay?.until>this.t?null:this.cards[2];if(F&&this.foodN>.1&&Math.hypot(F.x-c.x,F.z-c.z)<14)o.push(['food',c.full<1?4:.6]);if(!(c.stay?.until>this.t)&&this.mom&&this.mom.type===c.type)o.push(['mom',3.5]);
+  o.push(['look',4]);if(this.ch.filter(q=>q.goal==='roll').length<Math.ceil(this.ch.length/2))o.push(['roll',3.5]);if(!this.mom&&R()<.25)o.push(['nap',1]);
   let s=o.reduce((q,v)=>q+v[1],0)*R();for(const v of o)if((s-=v[1])<=0){c.goal=v[0];break}
-  c.tm=c.goal==='roll'?3.5+R()*2:c.goal==='look'?3+R()*3:5+R()*6;if(c.goal==='roll')c.roll=.001;c.a=R()*6.28;c.r=.3+R()*.8;c.wait=R()*.4;if(R()<.5)this.voice(c,.95+R()*.15,.05)}
+  c.tm=c.goal==='roll'?4+R()*2:c.goal==='look'?3+R()*3:5+R()*6;if(c.goal==='roll')c.roll=.001;c.a=R()*6.28;c.r=.3+R()*.8;c.wait=R()*.4;if(R()<.5)this.voice(c,.95+R()*.15,.05)}
  update(dt){this.t+=dt;dt=Math.min(dt,.05);
   {const c=this.cards[2];if(c){const k=this.near(c);if(k!==this.foodKind){this.root.remove(this.props[2]);this.props[2]=M.food(k);this.root.add(this.props[2]);this.foodKind=k}c.t+=dt}
    const p=this.props[2];this.k=cl(this.k+(c?dt/.7:-dt/.3),0,1);p.visible=this.k>0;if(c){p.position.set(c.x,0,c.z);p.rotation.y=c.yaw;this.foodN=Math.min(1,this.foodN+dt*.03);const u=p.userData;u.I.count=Math.max(6,u.N*this.foodN|0)}p.scale.setScalar(Math.max(.001,ease(this.k)))}
@@ -60,7 +64,7 @@ export class World{
   const l=this.trail,p=l[0];if(!p||Math.hypot(p[0]-o.x,p[1]-o.z)>.08){l.unshift([o.x,o.z]);if(l.length>90)l.pop()}
   o.sit=(o.sit||0)+((o.mode==='sit'?1:0)-(o.sit||0))*Math.min(1,dt*4);this.pose(o,dt,1.9,2.2);o.m.g.scale.setScalar(Math.max(.01,ease(o.t/.7)))}
  upChick(c,i,dt){c.t+=dt;c.tm-=dt;c.wait-=dt;c.full=Math.max(0,c.full-dt*.02);if(this.fing==null&&c.goal==='finger'){c.tm=0}if(c.tm<0&&!c.roll)this.choose(c);
-  const H=this.home(c.type)||{x:c.x,z:c.z},F=this.cards[2];let tx=c.x,tz=c.z,sp=0,stop=.12,face=null,sit=0,g=c.goal;
+  const H=(c.stay?.until>this.t?c.stay:this.home(c.type))||{x:c.x,z:c.z},F=this.cards[2];let tx=c.x,tz=c.z,sp=0,stop=.12,face=null,sit=0,g=c.goal;
   if(g==='food'&&!F||g==='mom'&&this.mom?.type!==c.type)g=c.goal='home';
   if(g==='home'){tx=H.x+Math.cos(c.a)*c.r*1.7;tz=H.z+Math.sin(c.a)*c.r*1.7;sp=.75}
   else if(g==='finger'){const f=this.fing||c,a=i*2.4,r=.17*Math.sqrt(i+.6)*1.6;tx=f.x+Math.cos(a)*r;tz=f.z+Math.sin(a)*r;sp=1.75;face=f}
@@ -79,11 +83,16 @@ export class World{
   if(c.roll){c.roll+=dt;if(g!=='roll'||c.tm<0){c.back=Math.max(0,(c.back??1)-dt*2.5);if(c.back<=0){c.roll=0;c.back=undefined;c.tm=0;c.goal='look';c.tm=2}}}
   this.pose(c,dt,1,1);this.tip(c);if(R()<dt*.035)this.voice(c,.92+R()*.2,.035)}
  // 足もとを中心にした姿勢から、体のまん中を中心に回した姿勢にする
- tip(o){const g=o.m.g,h=o.m.hh||.33;let p=0,z=0,hop=0;
-  if(o.roll){const u=Math.min(1,o.roll/.8),e=u*u*(3-2*u),b=o.back??1;p=-1.35*e*b;z=u<1?e*6.283:Math.sin(o.roll*5)*.3*b;hop=Math.sin(u*Math.PI)*.18}
+ tip(o){const g=o.m.g,h=o.m.hh||.33;let p=0,z=0,hop=0,now=false;
+  if(o.roll){const u=Math.min(1,o.roll/.7),b=o.back??1;now=true;
+   if(u<1){p=-6.283*u*u*(3-2*u);hop=Math.sin(u*Math.PI)*.6}           // とんで 1回転
+   else if(o.type==='corgi'){z=(3.1416+Math.sin(o.roll*7)*.25)*b}       // まっさかさま
+   else if(o.type==='chick'){p=-1.55*b;z=Math.sin(o.roll*7)*.35*b}      // あおむけで じたばた
+   else z=Math.sin(o.roll*5)*.12*b}                                     // ぱんだ・ひつじは モデルのあおむけの動き
   else if(o.look&&o.v<.15)p=-.22*cl((this.elev(o)-.4)*2,0,1);
-  o.pit=(o.pit||0)+(p-(o.pit||0))*(o.roll?1:.15);g.rotation.order='YXZ';g.rotation.x=o.pit;g.rotation.z=z;
-  V1.set(0,h,0).applyEuler(g.rotation);const lie=Math.min(1,Math.abs(o.pit)/1.35);g.position.x-=V1.x;g.position.z-=V1.z;g.position.y+=h*(1-.25*lie)-V1.y+hop}
+  o.pit=now?p:(o.pit||0)+(p-(o.pit||0))*.15;g.rotation.order='YXZ';g.rotation.x=o.pit;g.rotation.z=z;
+  V1.set(0,h,0).applyEuler(g.rotation);const lie=Math.min(1,Math.abs(Math.sin(o.pit)));g.position.x-=V1.x;g.position.z-=V1.z;g.position.y+=h*(1-.25*lie)-V1.y+hop;
+  if(o.type==='chick'&&o.roll>.7)o.m.L.forEach((l,i)=>{l.visible=true;l.rotation.x=Math.sin(o.roll*16+i*3.14)*.9})}
  walk(o,tx,tz,sp,dt,turn){o.v+=(sp-o.v)*Math.min(1,dt*7);if(sp>0){const a=ang(Math.atan2(tx-o.x,tz-o.z)-o.yaw);o.yaw+=cl(a,-turn*dt,turn*dt);const k=Math.max(0,Math.cos(a));o.x+=Math.sin(o.yaw)*o.v*k*dt;o.z+=Math.cos(o.yaw)*o.v*k*dt}o.ph+=o.v*dt*(turn<5?7:15)}
  pose(o,dt,sz,leg){if(o.m.anim)return this.poseZoo(o,dt);const {g,b,h,E,W,L}=o.m,mom=o===this.mom,wv=Math.min(1,o.v/.5),s=Math.sin(o.ph),t=this.t+(o.i||0)*1.7;let y=0,flap=0,sq=0;
   if(o.hop){o.hop+=dt/.48;const u=o.hop;y=Math.max(0,4*u*(1-u))*.5*sz**.5;flap=Math.sin(u*28)*.6+.7;if(u>=1){o.hop=0;o.spin=0;sq=.12}else if(o.spin)g.rotation.y=0}
@@ -107,7 +116,7 @@ export class World{
   if(o.hop){o.hop+=dt/.48;const u=o.hop;y=Math.max(0,4*u*(1-u))*.45;if(u>=1){o.hop=0;o.spin=0}}o.y=y;
   g.position.set(o.x,y,o.z);g.rotation.set(0,o.yaw+(o.spin?o.hop*6.283:0),0);
   const move=o.v>.12,nap=!mom&&o.goal==='nap'&&o.sit>.6||mom&&(o.sit||0)>.8&&Math.sin(t*.25)>.4;let look=0;
-  if(o.roll){a.mixer.timeScale=1.6;a.play('Walk','Run')}
+  if(o.roll&&o.roll>.7&&(o.back??1)>.6){a.mixer.timeScale=1.3;a.play(...(o.type==='panda'?['Back']:o.type==='sheep'?['Flop']:['Run']))}
   else if(move){a.play('Walk','Run');a.mixer.timeScale=Math.min(2,.6+o.v)}else{a.mixer.timeScale=1;if(o.eat)a.play('Eat','Stand');else if(nap)a.play('Sleep','Sit');else if((o.sit||0)>.5)a.play('Sit','Stand');else if(o.hop)a.play('Jump','Stand','Sit');else a.play(o.type==='panda'?'Sit':'Stand')}
   // 止まっているときは、カメラのほうへ顔を上げる
   if(!o.eat&&!nap&&!o.roll&&(o.look||Math.sin(t*.45)>-.3))look=cl(this.elev(o)-.25,0,.8)*(move?.45:1);
