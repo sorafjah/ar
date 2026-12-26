@@ -61,7 +61,7 @@ for(const k of['panda','sheep','corgi'])load(k).catch(()=>{say('よみこめな�
 $('#snd').onclick=()=>{snd.set(!snd.on);$('#snd').classList.toggle('off',!snd.on);$('#snd').setAttribute('aria-pressed',snd.on)};
 let shot=null;$('#cam').onclick=()=>{R.render(S,cam);R.domElement.toBlob(b=>{if(!b)return;shot=b;snd.shot();const i=$('#ph img');URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(b);$('#ph').hidden=false},'image/jpeg',.92)};
 $('#phx').onclick=()=>$('#ph').hidden=true;
-$('#sv').onclick=async()=>{const f=new File([shot],'piyopanda.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}const a=document.createElement('a');a.href=$('#ph img').src;a.download='piyopanda.jpg';a.click()};
+$('#sv').onclick=async()=>{const f=new File([shot],'doubutsu-ar.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}const a=document.createElement('a');a.href=$('#ph img').src;a.download='piyopanda.jpg';a.click()};
 addEventListener('pagehide',stopCam);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vid)vid.play().catch(()=>{})});
 view('start');demoOn(false);requestAnimationFrame(loop);
 window.__ar={W,trk,cam,tick,set hold(v){hold=v},get mode(){return mode},get ok(){return ok},get est(){return est},R,S,dcard};
